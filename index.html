@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pencari Koordinat GPS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            color: #667eea;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            display: none;
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .coord-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .coord-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .coord-value {
+            color: #667eea;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .copy-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: #218838;
+        }
+
+        .error {
+            display: none;
+            background: #ffe6e6;
+            color: #d63384;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #d63384;
+        }
+
+        .accuracy {
+            text-align: center;
+            margin-top: 15px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .coord-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">📍</div>
+        <h1>Pencari Koordinat GPS</h1>
+        <p class="subtitle">Temukan lokasi koordinat Anda saat ini dengan akurat</p>
+        
+        <button class="btn" id="getLocationBtn" onclick="getLocation()">
+            🌍 Dapatkan Koordinat Saya
+        </button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            Mencari lokasi Anda...
+        </div>
+        
+        <div class="result" id="result">
+            <div class="coord-item">
+                <div>
+                    <div class="coord-label">📐 Latitude</div>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span class="coord-value" id="latitude">-</span>
+                    <button class="copy-btn" onclick="copyToClipboard('latitude')">Salin</button>
+                </div>
+            </div>
+            
+            <div class="coord-item">
+                <div>
+                    <div class="coord-label">📐 Longitude</div>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span class="coord-value" id="longitude">-</span>
+                    <button class="copy-btn" onclick="copyToClipboard('longitude')">Salin</button>
+                </div>
+            </div>
+            
+            <div class="coord-item">
+                <div>
+                    <div class="coord-label">🎯 Koordinat Lengkap</div>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span class="coord-value" id="fullCoords">-</span>
+                    <button class="copy-btn" onclick="copyToClipboard('fullCoords')">Salin</button>
+                </div>
+            </div>
+            
+            <div class="accuracy" id="accuracy"></div>
+        </div>
+        
+        <div class="error" id="error">
+            <strong>Oops!</strong> <span id="errorMessage"></span>
+        </div>
+    </div>
+
+    <script>
+        function getLocation() {
+            const btn = document.getElementById('getLocationBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            const error = document.getElementById('error');
+            
+            // Reset tampilan
+            result.style.display = 'none';
+            error.style.display = 'none';
+            loading.style.display = 'block';
+            btn.disabled = true;
+            btn.textContent = 'Mencari Lokasi...';
+            
+            // Cek apakah browser mendukung geolocation
+            if (!navigator.geolocation) {
+                showError('Browser Anda tidak mendukung fitur GPS/Geolocation');
+                return;
+            }
+            
+            // Opsi untuk akurasi tinggi
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            };
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    // Berhasil mendapatkan lokasi
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+                    
+                    // Tampilkan hasil
+                    document.getElementById('latitude').textContent = lat.toFixed(6);
+                    document.getElementById('longitude').textContent = lng.toFixed(6);
+                    document.getElementById('fullCoords').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                    document.getElementById('accuracy').textContent = `Akurasi: ±${Math.round(accuracy)} meter`;
+                    
+                    loading.style.display = 'none';
+                    result.style.display = 'block';
+                    btn.disabled = false;
+                    btn.textContent = '🔄 Perbarui Lokasi';
+                },
+                function(error) {
+                    // Error handling
+                    let errorMsg = '';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'Akses lokasi ditolak. Silakan izinkan akses lokasi di browser Anda.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'Informasi lokasi tidak tersedia. Pastikan GPS aktif.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'Waktu pencarian lokasi habis. Coba lagi.';
+                            break;
+                        default:
+                            errorMsg = 'Terjadi kesalahan yang tidak diketahui.';
+                            break;
+                    }
+                    showError(errorMsg);
+                },
+                options
+            );
+        }
+        
+        function showError(message) {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const btn = document.getElementById('getLocationBtn');
+            
+            loading.style.display = 'none';
+            document.getElementById('errorMessage').textContent = message;
+            error.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = '🌍 Dapatkan Koordinat Saya';
+        }
+        
+        function copyToClipboard(elementId) {
+            const text = document.getElementById(elementId).textContent;
+            
+            // Gunakan Clipboard API jika tersedia
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(function() {
+                    showCopySuccess();
+                });
+            } else {
+                // Fallback untuk browser lama
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showCopySuccess();
+            }
+        }
+        
+        function showCopySuccess() {
+            // Tampilkan notifikasi singkat
+            const notification = document.createElement('div');
+            notification.textContent = '✅ Disalin ke clipboard!';
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #28a745;
+                color: white;
+                padding: 10px 20px;
+                border-radius: 5px;
+                z-index: 1000;
+                font-size: 0.9rem;
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                document.body.removeChild(notification);
+            }, 2000);
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'972ba1a6730662b7',t:'MTc1NTc5NTA0Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
